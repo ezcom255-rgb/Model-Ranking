@@ -1,0 +1,259 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Bảng Xếp Hạng Lưu Trữ</title>
+    <style>
+        * {
+            box-shadow: none;
+            box-sizing: border-box;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+        body {
+            background: linear-gradient(135deg, #e0e5ec, #f4f6f9);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            margin: 0;
+            padding: 20px;
+        }
+        .container {
+            background: #ffffff;
+            padding: 30px;
+            border-radius: 16px;
+            box-shadow: 0 8px 30px rgba(0,0,0,0.08);
+            width: 100%;
+            max-width: 550px;
+        }
+        h2 {
+            text-align: center;
+            color: #222;
+            margin-top: 0;
+            font-size: 24px;
+            letter-spacing: 0.5px;
+        }
+        .input-group {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 25px;
+        }
+        input[type="text"] {
+            flex: 1;
+            padding: 12px 15px;
+            border: 2px solid #e2e8f0;
+            border-radius: 8px;
+            outline: none;
+            font-size: 15px;
+            transition: border-color 0.2s;
+        }
+        input[type="text"]:focus {
+            border-color: #3182ce;
+        }
+        button {
+            padding: 12px 20px;
+            background-color: #3182ce;
+            color: white;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            font-weight: 600;
+            font-size: 15px;
+            transition: background-color 0.2s;
+        }
+        button:hover {
+            background-color: #2b6cb0;
+        }
+        .leaderboard {
+            width: 100%;
+            border-collapse: collapse;
+        }
+        .leaderboard th, .leaderboard td {
+            padding: 14px 10px;
+            text-align: left;
+            border-bottom: 1px solid #edf2f7;
+        }
+        .leaderboard th {
+            background-color: #f7fafc;
+            color: #4a5568;
+            font-weight: 600;
+            text-transform: uppercase;
+            font-size: 13px;
+        }
+        .row-item {
+            transition: background-color 0.2s;
+        }
+        /* Làm nổi bật vị trí dẫn đầu */
+        .rank-1 { background-color: #fffaf0; font-weight: 600; }
+        .rank-2 { background-color: #f7fafc; }
+        .rank-3 { background-color: #fffaf0; }
+        
+        .badge {
+            display: inline-block;
+            padding: 4px 8px;
+            border-radius: 20px;
+            font-size: 12px;
+            font-weight: bold;
+            text-align: center;
+            min-width: 28px;
+        }
+        .rank-1 .badge { background-color: #ecc94b; color: #744210; }
+        .rank-2 .badge { background-color: #cbd5e0; color: #2d3748; }
+        .rank-3 .badge { background-color: #ed8936; color: #742a2a; }
+        .rank-other .badge { background-color: #edf2f7; color: #4a5568; }
+
+        .btn-delete {
+            background-color: #e53e3e;
+            padding: 6px 12px;
+            font-size: 13px;
+            border-radius: 6px;
+        }
+        .btn-delete:hover {
+            background-color: #c53030;
+        }
+        .tick-box {
+            transform: scale(1.4);
+            cursor: pointer;
+            accent-color: #3182ce;
+        }
+        .score-text {
+            font-size: 16px;
+            color: #2d3748;
+        }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <h2>🏆 BẢNG XẾP HẠNG TƯƠNG TÁC</h2>
+    
+    <!-- Ô nhập để tùy chỉnh thêm tên -->
+    <div class="input-group">
+        <input type="text" id="nameInput" placeholder="Nhập tên người muốn thêm...">
+        <button onclick="addMember()">Thêm Tên</button>
+    </div>
+
+    <!-- Cấu trúc bảng -->
+    <table class="leaderboard">
+        <thead>
+            <tr>
+                <th style="width: 15%">Hạng</th>
+                <th style="width: 45%">Họ và Tên</th>
+                <th style="width: 20%">Số lần</th>
+                <th style="width: 10%">Tick</th>
+                <th style="width: 10%">Xóa</th>
+            </tr>
+        </thead>
+        <tbody id="leaderboardBody">
+            <!-- JavaScript sẽ tự tạo các dòng dữ liệu ở đây -->
+        </tbody>
+    </table>
+</div>
+
+<script>
+    // 1. TỰ ĐỘNG LẤY DỮ LIỆU TỪ LOCALSTORAGE KHI TẢI TRANG
+    // Nếu chưa từng có dữ liệu lưu trước đó, sẽ lấy mảng mặc định ban đầu
+    let members = JSON.parse(localStorage.getItem('savedLeaderboard'));
+
+    if (!members) {
+        members = [
+            { id: 1, name: "Nguyễn Văn A", ticks: 0 },
+            { id: 2, name: "Trần Thị B", ticks: 0 },
+            { id: 3, name: "Lê Văn C", ticks: 0 }
+        ];
+    }
+
+    // Hàm thực hiện nhiệm vụ lưu mảng dữ liệu vào bộ nhớ trình duyệt
+    function saveToDevice() {
+        localStorage.setItem('savedLeaderboard', JSON.stringify(members));
+    }
+
+    // 2. Hàm sắp xếp và hiển thị dữ liệu ra giao diện web
+    function renderLeaderboard() {
+        const tbody = document.getElementById('leaderboardBody');
+        tbody.innerHTML = ''; // Làm sạch bảng trước khi cập nhật vị trí mới
+
+        // Sắp xếp thuật toán: Số lần tick nhiều hơn sẽ đứng trước (Giảm dần)
+        members.sort((a, b) => b.ticks - a.ticks);
+
+        // Duyệt danh sách để tạo HTML
+        members.forEach((member, index) => {
+            const rank = index + 1;
+            let rankClass = 'rank-other';
+            
+            // Phân loại nhóm xếp hạng để đổ màu CSS
+            if (rank === 1) rankClass = 'rank-1';
+            else if (rank === 2) rankClass = 'rank-2';
+            else if (rank === 3) rankClass = 'rank-3';
+
+            const row = document.createElement('tr');
+            row.className = `row-item ${rankClass}`;
+            
+            row.innerHTML = `
+                <td><span class="badge">${rank}</span></td>
+                <td>${member.name}</td>
+                <td><strong class="score-text">${member.ticks}</strong></td>
+                <td>
+                    <input type="checkbox" class="tick-box" onclick="triggerTick(${member.id}, this)">
+                </td>
+                <td>
+                    <button class="btn-delete" onclick="removeMember(${member.id})">Xóa</button>
+                </td>
+            `;
+            tbody.appendChild(row);
+        });
+    }
+
+    // 3. Xử lý khi nhấn ô Tick
+    function triggerTick(id, checkbox) {
+        const member = members.find(m => m.id === id);
+        if (member) {
+            member.ticks += 1; // Cộng 1 lượt vào tổng số lần tick
+        }
+        
+        checkbox.checked = false; // Thuật toán tự động nhả dấu tick để có thể bấm liên tục lần sau
+        
+        saveToDevice();      // Lưu trạng thái mới vào bộ nhớ máy
+        renderLeaderboard(); // Vẽ lại thứ hạng mới ngay lập tức
+    }
+
+    // 4. Xử lý khi Thêm tên mới
+    function addMember() {
+        const input = document.getElementById('nameInput');
+        const nameText = input.value.trim();
+        
+        if (nameText === '') {
+            alert('Vui lòng điền tên trước khi bấm thêm!');
+            return;
+        }
+
+        const newPerson = {
+            id: Date.now(), // Tạo ID ngẫu nhiên không trùng lặp dựa trên mốc thời gian
+            name: nameText,
+            ticks: 0 // Người mới vào mặc định có 0 lần tick
+        };
+
+        members.push(newPerson);
+        input.value = ''; // Reset lại ô nhập văn bản
+        
+        saveToDevice();      // Lưu dữ liệu
+        renderLeaderboard(); // Vẽ lại giao diện
+    }
+
+    // 5. Xử lý khi Xóa một tên
+    function removeMember(id) {
+        if (confirm('Bạn có chắc chắn muốn loại bỏ tên này khỏi bảng xếp hạng không?')) {
+            members = members.filter(m => m.id !== id); // Lọc bỏ người có ID được chọn
+            
+            saveToDevice();      // Cập nhật bộ nhớ sau khi xóa
+            renderLeaderboard(); // Làm mới bảng
+        }
+    }
+
+    // Kích hoạt hiển thị bảng ngay khi người dùng truy cập trang web
+    renderLeaderboard();
+</script>
+
+</body>
+</html>
